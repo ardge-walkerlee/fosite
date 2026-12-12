@@ -12,8 +12,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/ory/fosite"
-	"github.com/ory/fosite/token/hmac"
+	"github.com/ardge-walkerlee/fosite"
+	"github.com/ardge-walkerlee/fosite/token/hmac"
 )
 
 var hmacshaStrategy = NewHMACSHAStrategy(

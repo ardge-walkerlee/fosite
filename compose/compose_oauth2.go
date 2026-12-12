@@ -4,9 +4,9 @@
 package compose
 
 import (
-	"github.com/ory/fosite"
-	"github.com/ory/fosite/handler/oauth2"
-	"github.com/ory/fosite/token/jwt"
+	"github.com/ardge-walkerlee/fosite"
+	"github.com/ardge-walkerlee/fosite/handler/oauth2"
+	"github.com/ardge-walkerlee/fosite/token/jwt"
 )
 
 // OAuth2AuthorizeExplicitFactory creates an OAuth2 authorize code grant ("authorize explicit flow") handler and registers

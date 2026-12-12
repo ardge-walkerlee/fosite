@@ -13,8 +13,8 @@ import (
 	"github.com/stretchr/testify/require"
 	gomock "go.uber.org/mock/gomock"
 
-	"github.com/ory/fosite"
-	"github.com/ory/fosite/internal"
+	"github.com/ardge-walkerlee/fosite"
+	"github.com/ardge-walkerlee/fosite/internal"
 )
 
 func TestGetExpiresIn(t *testing.T) {

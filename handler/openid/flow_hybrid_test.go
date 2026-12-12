@@ -11,19 +11,19 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ory/fosite/internal"
-	"github.com/ory/fosite/internal/gen"
+	"github.com/ardge-walkerlee/fosite/internal"
+	"github.com/ardge-walkerlee/fosite/internal/gen"
 
 	cristaljwt "github.com/cristalhq/jwt/v4"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	gomock "go.uber.org/mock/gomock"
 
-	"github.com/ory/fosite"
-	"github.com/ory/fosite/handler/oauth2"
-	"github.com/ory/fosite/storage"
-	"github.com/ory/fosite/token/hmac"
-	"github.com/ory/fosite/token/jwt"
+	"github.com/ardge-walkerlee/fosite"
+	"github.com/ardge-walkerlee/fosite/handler/oauth2"
+	"github.com/ardge-walkerlee/fosite/storage"
+	"github.com/ardge-walkerlee/fosite/token/hmac"
+	"github.com/ardge-walkerlee/fosite/token/jwt"
 )
 
 var hmacStrategy = oauth2.NewHMACSHAStrategy(

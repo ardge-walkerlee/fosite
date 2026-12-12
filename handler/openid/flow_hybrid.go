@@ -9,9 +9,9 @@ import (
 
 	"github.com/ory/x/errorsx"
 
-	"github.com/ory/fosite"
-	"github.com/ory/fosite/handler/oauth2"
-	"github.com/ory/fosite/token/jwt"
+	"github.com/ardge-walkerlee/fosite"
+	"github.com/ardge-walkerlee/fosite/handler/oauth2"
+	"github.com/ardge-walkerlee/fosite/token/jwt"
 )
 
 type OpenIDConnectHybridHandler struct {

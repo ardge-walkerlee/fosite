@@ -9,15 +9,15 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ory/fosite/internal"
+	"github.com/ardge-walkerlee/fosite/internal"
 	gomock "go.uber.org/mock/gomock"
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/ory/fosite"
-	"github.com/ory/fosite/handler/rfc8628"
-	"github.com/ory/fosite/token/hmac"
-	"github.com/ory/fosite/token/jwt"
+	"github.com/ardge-walkerlee/fosite"
+	"github.com/ardge-walkerlee/fosite/handler/rfc8628"
+	"github.com/ardge-walkerlee/fosite/token/hmac"
+	"github.com/ardge-walkerlee/fosite/token/jwt"
 )
 
 func TestDeviceAuth_HandleDeviceEndpointRequest(t *testing.T) {

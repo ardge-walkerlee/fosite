@@ -6,7 +6,7 @@ package rfc8628
 import (
 	"context"
 
-	"github.com/ory/fosite"
+	"github.com/ardge-walkerlee/fosite"
 )
 
 // RFC8628CodeStrategy is the code strategy needed for the DeviceAuthHandler

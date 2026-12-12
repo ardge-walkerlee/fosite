@@ -14,15 +14,15 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/ory/fosite/handler/rfc8628"
-	"github.com/ory/fosite/internal"
-	"github.com/ory/fosite/token/hmac"
-	"github.com/ory/fosite/token/jwt"
+	"github.com/ardge-walkerlee/fosite/handler/rfc8628"
+	"github.com/ardge-walkerlee/fosite/internal"
+	"github.com/ardge-walkerlee/fosite/token/hmac"
+	"github.com/ardge-walkerlee/fosite/token/jwt"
 	gomock "go.uber.org/mock/gomock"
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/ory/fosite"
+	"github.com/ardge-walkerlee/fosite"
 )
 
 func TestDeviceToken_HandleTokenEndpointRequest(t *testing.T) {

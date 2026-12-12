@@ -6,7 +6,7 @@ package openid
 import (
 	"context"
 
-	"github.com/ory/fosite"
+	"github.com/ardge-walkerlee/fosite"
 )
 
 var ErrNoSessionFound = fosite.ErrNotFound

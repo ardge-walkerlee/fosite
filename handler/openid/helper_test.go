@@ -9,15 +9,15 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ory/fosite/internal/gen"
+	"github.com/ardge-walkerlee/fosite/internal/gen"
 
 	"github.com/pkg/errors"
 	"github.com/stretchr/testify/assert"
 	gomock "go.uber.org/mock/gomock"
 
-	"github.com/ory/fosite"
-	"github.com/ory/fosite/internal"
-	"github.com/ory/fosite/token/jwt"
+	"github.com/ardge-walkerlee/fosite"
+	"github.com/ardge-walkerlee/fosite/internal"
+	"github.com/ardge-walkerlee/fosite/token/jwt"
 )
 
 var strat = &DefaultStrategy{
