@@ -1,4 +1,4 @@
-// Copyright © 2026 Ory Corp
+// Copyright © 2026 ardge-walkerlee
 // SPDX-License-Identifier: Apache-2.0
 
 package jwt
@@ -8,6 +8,7 @@ import (
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
+	"math/big"
 	"testing"
 	"time"
 
@@ -72,6 +73,25 @@ func TestDefaultSigner_ECDSAPrivateKeyWithUnsupportedCurve_ReturnsError(t *testi
 	require.ErrorContains(t, err, "P-224")
 	assert.Empty(t, token)
 	assert.Empty(t, sig)
+}
+
+// nilParamsCurve is a custom curve whose Params returns nil.
+type nilParamsCurve struct{ elliptic.Curve }
+
+func (nilParamsCurve) Params() *elliptic.CurveParams { return nil }
+
+func TestDefaultSigner_ECDSAPrivateKeyWithCurveWithoutParams_ReturnsError(t *testing.T) {
+	key := &ecdsa.PrivateKey{
+		PublicKey: ecdsa.PublicKey{Curve: nilParamsCurve{elliptic.P256()}, X: big.NewInt(1), Y: big.NewInt(1)},
+		D:         big.NewInt(1),
+	}
+
+	var err error
+	require.NotPanics(t, func() {
+		_, _, err = signerFor(key).Generate(context.Background(), MapClaims{"sub": "ecdsa"}, &Headers{})
+	})
+	require.ErrorIs(t, err, ErrUnsupportedCurve)
+	require.ErrorContains(t, err, "unknown curve")
 }
 
 // The OpaqueSigner and JSON Web Key paths already choose the algorithm themselves

@@ -11,6 +11,7 @@ you agree to follow our [Code of Conduct](CODE_OF_CONDUCT.md).
 - [Build and test](#build-and-test)
 - [Branching](#branching)
 - [Pull requests](#pull-requests)
+- [License headers](#license-headers)
 - [Reporting security vulnerabilities](#reporting-security-vulnerabilities)
 - [Issues](#issues)
 - [License](#license)
@@ -112,6 +113,16 @@ We use a simplified git-flow:
   it, and a feature needs tests that show it works.
 - **Scope.** Keep a pull request focused on one change, and update the
   documentation that the change affects.
+
+## License headers
+
+- A new file gets `// Copyright © <year> ardge-walkerlee` followed by
+  `// SPDX-License-Identifier: Apache-2.0`.
+- A file that comes from upstream ory/fosite keeps its existing header when you
+  change it.
+- A generated mock gets its header from
+  [.mockgen-header.txt](.mockgen-header.txt) (see [Mocks](#mocks)), which carries
+  the upstream header because the mocks are regenerations of upstream files.
 
 ## Reporting security vulnerabilities
 

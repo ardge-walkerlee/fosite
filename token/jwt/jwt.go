@@ -122,7 +122,12 @@ func ecdsaAlgorithm(key *ecdsa.PrivateKey) (jose.SignatureAlgorithm, error) {
 	case elliptic.P521():
 		return jose.ES512, nil
 	}
-	return "", errorsx.WithStack(errors.Wrap(ErrUnsupportedCurve, key.Curve.Params().Name))
+	// A custom elliptic.Curve may return nil from Params, so do not assume a name.
+	name := "unknown curve"
+	if params := key.Curve.Params(); params != nil {
+		name = params.Name
+	}
+	return "", errorsx.WithStack(errors.Wrap(ErrUnsupportedCurve, name))
 }
 
 // unwrapJSONWebKey returns the key inside a JSON Web Key, given as a value or a pointer.

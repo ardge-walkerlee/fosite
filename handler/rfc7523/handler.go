@@ -214,12 +214,18 @@ func (c *Handler) findPublicKeyForToken(ctx context.Context, token *jwt.JSONWebT
 		if err != nil {
 			return nil, errorsx.WithStack(keyNotFoundErr.WithWrap(err).WithDebug(err.Error()))
 		}
+		if key == nil {
+			return nil, errorsx.WithStack(keyNotFoundErr)
+		}
 		return key, nil
 	}
 
 	keys, err := c.Storage.GetPublicKeys(ctx, unverifiedClaims.Issuer, unverifiedClaims.Subject)
 	if err != nil {
 		return nil, errorsx.WithStack(keyNotFoundErr.WithWrap(err).WithDebug(err.Error()))
+	}
+	if keys == nil {
+		return nil, errorsx.WithStack(keyNotFoundErr)
 	}
 
 	claims := jwt.Claims{}
