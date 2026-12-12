@@ -72,10 +72,11 @@ method signature.
   `compose.NewOAuth2HMACStrategy` needs `GetDeviceAndUserCodeLifespan`.
 - `compose.ComposeAllEnabled` now also registers `RFC8628DeviceFactory`,
   `RFC8628DeviceAuthorizationTokenFactory` and `OpenIDConnectDeviceFactory`.
-  These factories type-assert your storage to `rfc8628.RFC8628CoreStorage`
-  (`CreateDeviceAuthSession`, `GetDeviceCodeSession`, `InvalidateDeviceCodeSession`
-  plus the access and refresh token storage), so a storage without those methods
-  makes `ComposeAllEnabled` panic on startup. Implement the methods, or use
+  The two RFC 8628 factories type-assert your storage to
+  `rfc8628.RFC8628CoreStorage` (`CreateDeviceAuthSession`, `GetDeviceCodeSession`,
+  `InvalidateDeviceCodeSession` plus the access and refresh token storage), and
+  `OpenIDConnectDeviceFactory` to `openid.OpenIDConnectRequestStorage`, so a
+  storage without those methods makes `ComposeAllEnabled` panic on startup. Implement the methods, or use
   `compose.Compose` with only the factories you need.
 - `compose.Compose` appends a handler that implements `fosite.DeviceEndpointHandler`
   to `config.DeviceEndpointHandlers`.
