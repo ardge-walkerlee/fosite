@@ -1,56 +1,33 @@
-<!-- AUTO-GENERATED, DO NOT EDIT! -->
-<!-- Please edit the original at https://github.com/ory/meta/blob/master/templates/repository/common/SECURITY.md -->
+# Security Policy
 
-# Ory Security Policy
+## Supported Versions
 
-This policy outlines Ory's security commitments and practices for users across
-different licensing and deployment models.
-
-To learn more about Ory's security service level agreements (SLAs) and
-processes, please [contact us](https://www.ory.sh/contact/).
-
-## Ory Network Users
-
-- **Security SLA:** Ory addresses vulnerabilities in the Ory Network according
-  to the following guidelines:
-  - Critical: Typically addressed within 14 days.
-  - High: Typically addressed within 30 days.
-  - Medium: Typically addressed within 90 days.
-  - Low: Typically addressed within 180 days.
-  - Informational: Addressed as necessary.  
-    These timelines are targets and may vary based on specific circumstances.
-- **Release Schedule:** Updates are deployed to the Ory Network as
-  vulnerabilities are resolved.
-- **Version Support:** The Ory Network always runs the latest version, ensuring
-  up-to-date security fixes.
-
-## Ory Enterprise License Customers
-
-- **Security SLA:** Ory addresses vulnerabilities based on their severity:
-  - Critical: Typically addressed within 14 days.
-  - High: Typically addressed within 30 days.
-  - Medium: Typically addressed within 90 days.
-  - Low: Typically addressed within 180 days.
-  - Informational: Addressed as necessary.  
-    These timelines are targets and may vary based on specific circumstances.
-- **Release Schedule:** Updates are made available as vulnerabilities are
-  resolved. Ory works closely with enterprise customers to ensure timely updates
-  that align with their operational needs.
-- **Version Support:** Ory may provide security support for multiple versions,
-  depending on the terms of the enterprise agreement.
-
-## Apache 2.0 License Users
-
-- **Security SLA:** Ory does not provide a formal SLA for security issues under
-  the Apache 2.0 License.
-- **Release Schedule:** Releases prioritize new functionality and include fixes
-  for known security vulnerabilities at the time of release. While major
-  releases typically occur one to two times per year, Ory does not guarantee a
-  fixed release schedule.
-- **Version Support:** Security patches are only provided for the latest release
-  version.
+Only the latest v0.x release of this fork
+([github.com/ardge-walkerlee/fosite](https://github.com/ardge-walkerlee/fosite))
+receives security fixes. Older versions are not patched; please upgrade to the
+latest release.
 
 ## Reporting a Vulnerability
 
-For details on how to report security vulnerabilities, visit our
-[security policy documentation](https://www.ory.sh/docs/ecosystem/security).
+Please report vulnerabilities privately with GitHub's
+[private vulnerability reporting](https://github.com/ardge-walkerlee/fosite/security/advisories/new).
+**Do not open a public issue for a vulnerability.** Use the
+[issue tracker](https://github.com/ardge-walkerlee/fosite/issues) for bugs that
+are not security related.
+
+A useful report includes:
+
+- the affected version or commit, and your Go version;
+- a description of the vulnerability and its impact;
+- steps to reproduce it, ideally a minimal program or a failing test;
+- a suggested fix, if you have one.
+
+Reports are acknowledged and handled privately until a fix is released. This
+project makes no service level commitments for response or fix times.
+
+## Upstream Projects
+
+This fork is based on [ory/fosite](https://github.com/ory/fosite), whose
+development continues inside [ory/hydra](https://github.com/ory/hydra). If a
+vulnerability also affects upstream ory/fosite or ory/hydra, please report it to
+Ory as well, following the security policy of that project.
