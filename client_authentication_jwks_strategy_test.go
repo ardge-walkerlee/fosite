@@ -62,7 +62,7 @@ func TestDefaultJWKSFetcherStrategy(t *testing.T) {
 	t.Run("case=fetching", func(t *testing.T) {
 		var set *jose.JSONWebKeySet
 		h = func(w http.ResponseWriter, r *http.Request) {
-			require.NoError(t, json.NewEncoder(w).Encode(set))
+			assert.NoError(t, json.NewEncoder(w).Encode(set))
 		}
 		ts := httptest.NewServer(h)
 		defer ts.Close()
@@ -80,6 +80,8 @@ func TestDefaultJWKSFetcherStrategy(t *testing.T) {
 		keys, err := s.Resolve(ctx, ts.URL, false)
 		require.NoError(t, err)
 		assert.True(t, len(keys.Key("foo")) == 1)
+		// ristretto applies writes asynchronously; wait so the next Resolve hits the cache.
+		s.(*DefaultJWKSFetcherStrategy).WaitForCache()
 
 		set = &jose.JSONWebKeySet{
 			Keys: []jose.JSONWebKey{
@@ -214,7 +216,7 @@ func TestDefaultJWKSFetcherStrategy(t *testing.T) {
 		var requests atomic.Int32
 		ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			requests.Add(1)
-			require.NoError(t, json.NewEncoder(w).Encode(&jose.JSONWebKeySet{Keys: []jose.JSONWebKey{
+			assert.NoError(t, json.NewEncoder(w).Encode(&jose.JSONWebKeySet{Keys: []jose.JSONWebKey{
 				{KeyID: "foo", Use: "sig", Key: &gen.MustRSAKey().PublicKey},
 			}}))
 		}))

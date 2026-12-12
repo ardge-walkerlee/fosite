@@ -165,10 +165,13 @@ func newToken(parsedToken *jwt.JSONWebToken, claims MapClaims) (*Token, error) {
 // but unverified Token.  This allows you to use properties in the
 // Header of the token (such as `kid`) to identify which key to use.
 //
-// The header "alg" is attacker-controlled, so a Keyfunc must check t.Method and
-// return a key of the matching type, otherwise it is open to algorithm confusion
-// (e.g. an HS256 token signed with the PEM bytes of an RSA public key). Raw []byte
-// keys enable HS* verification and ed25519.PublicKey enables EdDSA.
+// The header "alg" is attacker-controlled and go-jose picks the algorithm family
+// from the key type. Typed public keys (*rsa.PublicKey, *ecdsa.PublicKey) are safe
+// to return as is. A raw []byte (or *[]byte) key enables HS* verification, so only
+// return one after checking that t.Method is the expected HS* algorithm; otherwise
+// the Keyfunc is open to algorithm confusion (e.g. an HS256 token signed with the
+// PEM bytes of an RSA public key). ed25519.PublicKey (or a pointer to it) enables
+// EdDSA.
 type Keyfunc func(*Token) (interface{}, error)
 
 func Parse(tokenString string, keyFunc Keyfunc) (*Token, error) {
@@ -177,8 +180,8 @@ func Parse(tokenString string, keyFunc Keyfunc) (*Token, error) {
 
 // Parse, validate, and return a token.
 // keyFunc will receive the parsed token and should return the key for validating.
-// It must check t.Method (the header "alg" is attacker-controlled) and return a key
-// of the matching type; see Keyfunc. Only compact serialization is accepted.
+// It must not return a raw []byte key without checking t.Method; see Keyfunc.
+// Only compact serialization is accepted.
 // If everything is kosher, err will be nil
 func ParseWithClaims(rawToken string, claims MapClaims, keyFunc Keyfunc) (*Token, error) {
 	// Parse the token.
