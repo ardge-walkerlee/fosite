@@ -25,6 +25,12 @@ A useful report includes:
 Reports are acknowledged and handled privately until a fix is released. This
 project makes no service level commitments for response or fix times.
 
+## Deployment Notes
+
+Deployments that need signed request objects must register
+`request_object_signing_alg` for each client: when it is omitted, the client may
+send unsigned (`alg` `none`) request objects, as OpenID Connect allows.
+
 ## Upstream Projects
 
 This fork is based on [ory/fosite](https://github.com/ory/fosite), whose

@@ -72,6 +72,12 @@ func TestAuthorizeRequestParametersFromOpenIDConnectRequest(t *testing.T) {
 	reqTS := httptest.NewServer(reqH)
 	defer reqTS.Close()
 
+	var reqNoneH http.HandlerFunc = func(rw http.ResponseWriter, r *http.Request) {
+		rw.Write([]byte(validNoneRequestObject))
+	}
+	reqNoneTS := httptest.NewServer(reqNoneH)
+	defer reqNoneTS.Close()
+
 	var hJWK http.HandlerFunc = func(rw http.ResponseWriter, r *http.Request) {
 		require.NoError(t, json.NewEncoder(rw).Encode(jwks))
 	}
@@ -175,16 +181,54 @@ func TestAuthorizeRequestParametersFromOpenIDConnectRequest(t *testing.T) {
 			expectForm: url.Values{"response_type": {"token"}, "response_mode": {"post_form"}, "scope": {"foo openid"}, "request_uri": {reqTS.URL}, "foo": {"bar"}, "baz": {"baz"}},
 		},
 		{
-			d:          "should pass when request object uses algorithm none",
+			d:          "should pass when request object uses algorithm none and the client registered none",
 			form:       url.Values{"scope": {"openid"}, "request": {validNoneRequestObject}},
 			client:     &DefaultOpenIDConnectClient{JSONWebKeysURI: reqJWK.URL, RequestObjectSigningAlgorithm: "none"},
 			expectForm: url.Values{"state": {"some-state"}, "scope": {"foo openid"}, "request": {validNoneRequestObject}, "foo": {"bar"}, "baz": {"baz"}},
 		},
 		{
-			d:          "should pass when request object uses algorithm none and the client did not explicitly allow any algorithm",
+			d:          "should pass when request object uses algorithm none and the client did not register any algorithm, which is the documented OIDC default",
 			form:       url.Values{"scope": {"openid"}, "request": {validNoneRequestObject}},
 			client:     &DefaultOpenIDConnectClient{JSONWebKeysURI: reqJWK.URL},
 			expectForm: url.Values{"state": {"some-state"}, "scope": {"foo openid"}, "request": {validNoneRequestObject}, "foo": {"bar"}, "baz": {"baz"}},
+		},
+		{
+			d:               "should fail when request object uses algorithm none and the client registered RS256",
+			form:            url.Values{"scope": {"openid"}, "request": {validNoneRequestObject}},
+			client:          &DefaultOpenIDConnectClient{JSONWebKeysURI: reqJWK.URL, RequestObjectSigningAlgorithm: "RS256"},
+			expectErr:       ErrInvalidRequestObject,
+			expectErrReason: "The request object uses signing algorithm 'none', but the requested OAuth 2.0 Client enforces signing algorithm 'RS256'.",
+		},
+		{
+			d:          "should pass when request object uses RS256 and the client did not register any algorithm",
+			form:       url.Values{"scope": {"openid"}, "request": {validRequestObjectWithoutKid}},
+			client:     &DefaultOpenIDConnectClient{JSONWebKeys: jwks},
+			expectForm: url.Values{"scope": {"foo openid"}, "request": {validRequestObjectWithoutKid}, "foo": {"bar"}, "baz": {"baz"}},
+		},
+		{
+			d:          "should pass when request_uri object uses algorithm none and the client registered none",
+			form:       url.Values{"scope": {"openid"}, "request_uri": {reqNoneTS.URL}},
+			client:     &DefaultOpenIDConnectClient{JSONWebKeysURI: reqJWK.URL, RequestObjectSigningAlgorithm: "none", RequestURIs: []string{reqNoneTS.URL}},
+			expectForm: url.Values{"state": {"some-state"}, "scope": {"foo openid"}, "request_uri": {reqNoneTS.URL}, "foo": {"bar"}, "baz": {"baz"}},
+		},
+		{
+			d:          "should pass when request_uri object uses algorithm none and the client did not register any algorithm, which is the documented OIDC default",
+			form:       url.Values{"scope": {"openid"}, "request_uri": {reqNoneTS.URL}},
+			client:     &DefaultOpenIDConnectClient{JSONWebKeysURI: reqJWK.URL, RequestURIs: []string{reqNoneTS.URL}},
+			expectForm: url.Values{"state": {"some-state"}, "scope": {"foo openid"}, "request_uri": {reqNoneTS.URL}, "foo": {"bar"}, "baz": {"baz"}},
+		},
+		{
+			d:               "should fail when request_uri object uses algorithm none and the client registered RS256",
+			form:            url.Values{"scope": {"openid"}, "request_uri": {reqNoneTS.URL}},
+			client:          &DefaultOpenIDConnectClient{JSONWebKeysURI: reqJWK.URL, RequestObjectSigningAlgorithm: "RS256", RequestURIs: []string{reqNoneTS.URL}},
+			expectErr:       ErrInvalidRequestObject,
+			expectErrReason: "The request object uses signing algorithm 'none', but the requested OAuth 2.0 Client enforces signing algorithm 'RS256'.",
+		},
+		{
+			d:          "should pass when request_uri object uses RS256 and the client did not register any algorithm",
+			form:       url.Values{"scope": {"openid"}, "request_uri": {reqTS.URL}},
+			client:     &DefaultOpenIDConnectClient{JSONWebKeysURI: reqJWK.URL, RequestURIs: []string{reqTS.URL}},
+			expectForm: url.Values{"response_type": {"token"}, "response_mode": {"post_form"}, "scope": {"foo openid"}, "request_uri": {reqTS.URL}, "foo": {"bar"}, "baz": {"baz"}},
 		},
 	} {
 		t.Run(fmt.Sprintf("case=%d/description=%s", k, tc.d), func(t *testing.T) {
