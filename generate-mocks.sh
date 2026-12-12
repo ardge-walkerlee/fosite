@@ -11,7 +11,7 @@ mockgen -copyright_file .mockgen-header.txt -package internal -destination inter
 mockgen -copyright_file .mockgen-header.txt -package internal -destination internal/rfc8628_core_storage.go github.com/ardge-walkerlee/fosite/handler/rfc8628 RFC8628CoreStorage
 mockgen -copyright_file .mockgen-header.txt -package internal -destination internal/oauth2_auth_jwt_storage.go github.com/ardge-walkerlee/fosite/handler/rfc7523 RFC7523KeyStorage
 mockgen -copyright_file .mockgen-header.txt -package internal -destination internal/access_token_storage.go github.com/ardge-walkerlee/fosite/handler/oauth2 AccessTokenStorage
-mockgen -copyright_file .mockgen-header.txt -package internal -destination internal/refresh_token_strategy.go github.com/ardge-walkerlee/fosite/handler/oauth2 RefreshTokenStorage
+mockgen -copyright_file .mockgen-header.txt -package internal -destination internal/refresh_token_storage.go github.com/ardge-walkerlee/fosite/handler/oauth2 RefreshTokenStorage
 mockgen -copyright_file .mockgen-header.txt -package internal -destination internal/oauth2_client_storage.go github.com/ardge-walkerlee/fosite/handler/oauth2 ClientCredentialsGrantStorage
 mockgen -copyright_file .mockgen-header.txt -package internal -destination internal/oauth2_owner_storage.go github.com/ardge-walkerlee/fosite/handler/oauth2 ResourceOwnerPasswordCredentialsGrantStorage
 mockgen -copyright_file .mockgen-header.txt -package internal -destination internal/oauth2_revoke_storage.go github.com/ardge-walkerlee/fosite/handler/oauth2 TokenRevocationStorage
@@ -26,6 +26,8 @@ mockgen -copyright_file .mockgen-header.txt -package internal -destination inter
 mockgen -copyright_file .mockgen-header.txt -package internal -destination internal/authorize_handler.go github.com/ardge-walkerlee/fosite AuthorizeEndpointHandler
 mockgen -copyright_file .mockgen-header.txt -package internal -destination internal/revoke_handler.go github.com/ardge-walkerlee/fosite RevocationHandler
 mockgen -copyright_file .mockgen-header.txt -package internal -destination internal/token_handler.go github.com/ardge-walkerlee/fosite TokenEndpointHandler
+mockgen -copyright_file .mockgen-header.txt -package internal -destination internal/pushed_authorize_handler.go github.com/ardge-walkerlee/fosite PushedAuthorizeEndpointHandler
+mockgen -copyright_file .mockgen-header.txt -package internal -destination internal/rw.go net/http ResponseWriter
 mockgen -copyright_file .mockgen-header.txt -package internal -destination internal/introspector.go github.com/ardge-walkerlee/fosite TokenIntrospector
 mockgen -copyright_file .mockgen-header.txt -package internal -destination internal/client.go github.com/ardge-walkerlee/fosite Client
 mockgen -copyright_file .mockgen-header.txt -package internal -destination internal/request.go github.com/ardge-walkerlee/fosite Requester

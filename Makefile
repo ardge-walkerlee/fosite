@@ -4,7 +4,7 @@ format: .bin/goimports  # formats the Go source code
 	.bin/goimports -w .
 
 help:
-	@cat Makefile | grep '^[^ ]*:' | grep -v '^\.bin/' | grep -v '.SILENT:' | grep -v help | sed 's/:.*#/#/' | column -s "#" -t
+	@awk -F':.*# *' 'BEGIN { n = 0 } /^[a-z][a-z-]*:.*#/ { t[n] = $$1; d[n++] = $$2; if (length($$1) > w) w = length($$1) } END { f = sprintf("%%-%ds  %%s\n", w); for (i = 0; i < n; i++) printf f, t[i], d[i] }' $(MAKEFILE_LIST)
 
 test:  # runs all tests, like CI
 	go test -race ./...
