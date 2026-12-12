@@ -56,6 +56,8 @@ func (j *DefaultSigner) Generate(ctx context.Context, claims MapClaims, header M
 		return generateToken(claims, header, jose.RS256, t)
 	case *ecdsa.PrivateKey:
 		return generateToken(claims, header, jose.ES256, t)
+	case ed25519.PrivateKey:
+		return generateToken(claims, header, jose.EdDSA, t)
 	case jose.OpaqueSigner:
 		// Public() returns the public half of the opaque key, so match public key types.
 		switch tt := t.Public().Key.(type) {
@@ -99,6 +101,8 @@ func (j *DefaultSigner) Validate(ctx context.Context, token string) (string, err
 		return validateToken(token, t.PublicKey)
 	case *ecdsa.PrivateKey:
 		return validateToken(token, t.PublicKey)
+	case ed25519.PrivateKey:
+		return validateToken(token, t.Public())
 	case jose.OpaqueSigner:
 		return validateToken(token, t.Public().Key)
 	default:
@@ -122,6 +126,8 @@ func (j *DefaultSigner) Decode(ctx context.Context, token string) (*Token, error
 		return decodeToken(token, t.PublicKey)
 	case *ecdsa.PrivateKey:
 		return decodeToken(token, t.PublicKey)
+	case ed25519.PrivateKey:
+		return decodeToken(token, t.Public())
 	case jose.OpaqueSigner:
 		return decodeToken(token, t.Public().Key)
 	default:
