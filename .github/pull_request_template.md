@@ -17,7 +17,7 @@ Describe what this pull request changes and why.
 If your change includes breaking changes, add a code block documenting them:
 
 ```
-BREAKING CHANGES: This patch changes the behavior of configuration item `foo` to do bar. To keep the existing
+BREAKING CHANGE: This patch changes the behavior of configuration item `foo` to do bar. To keep the existing
 behavior please do baz.
 ```
 -->
