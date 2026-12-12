@@ -6,4 +6,3 @@
 *.exe
 cover.out
 vendor/
-node_modules/
