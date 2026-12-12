@@ -6,12 +6,13 @@
 > **Why this fork exists.** This is a maintained continuation of
 > [ory/fosite](https://github.com/ory/fosite), starting from its last release,
 > [v0.49.0](https://github.com/ory/fosite/releases/tag/v0.49.0) (2024-12-12). In
-> 2025-10 the upstream authors merged fosite into the `fosite/` directory of
-> [ory/hydra](https://github.com/ory/hydra/tree/master/fosite) (see the
-> [merge commit](https://github.com/ory/hydra/commit/2c3ba1311e196d226dc2904ed7507481d9479cdd)),
+> 2025-10 the upstream authors moved fosite into the `fosite/` directory of
+> [ory/hydra](https://github.com/ory/hydra/tree/master/fosite) (see
+> [the commit that moved fosite into ory/hydra](https://github.com/ory/hydra/commit/2c3ba1311e196d226dc2904ed7507481d9479cdd)),
 > and the standalone repository's
 > [last commit](https://github.com/ory/fosite/commit/a5f0b09bf31c17297b25637bb3fec2ff7a55b159)
-> dates from 2025-07. The standalone module has had no release since v0.49.0, so
+> dates from 2025-07. This fork is based on that last commit, not on the v0.49.0
+> tag. The standalone module has had no release since v0.49.0, so
 > its tagged versions do not receive security fixes or dependency updates (for
 > example go-jose v4). This fork keeps a standalone module maintained with those
 > two goals. It stays under the original Apache-2.0 license, and all credit for
@@ -241,9 +242,17 @@ Moving from `github.com/ory/fosite` v0.49.0? Read the
 
 Release
 [v0.50.0](https://github.com/ardge-walkerlee/fosite/releases/tag/v0.50.0)
-continues from upstream v0.49.0 with these changes (see the release notes for
-the full list, and the [migration guide](MIGRATION_GUIDE.md) for how to adapt):
+continues from upstream with these changes (see the release notes for the full
+list, and the [migration guide](MIGRATION_GUIDE.md) for how to adapt):
 
+- **Upstream changes after v0.49.0:** the fork is based on ory/fosite master
+  [a5f0b09](https://github.com/ory/fosite/commit/a5f0b09bf31c17297b25637bb3fec2ff7a55b159),
+  not on the v0.49.0 tag. Upstream merged changes after v0.49.0 that were never
+  released, and some break builds when you upgrade from v0.49.0: RFC 8628 (OAuth
+  2.0 Device Authorization Grant) added methods to `fosite.Configurator` and
+  `fosite.OAuth2Provider` and changed `WriteAccessError`; there is also an
+  ory/x bump, a memory store locking fix and a smaller session JSON. See
+  [Upstream changes after v0.49.0](MIGRATION_GUIDE.md#upstream-changes-after-v0490).
 - **Module path:** `github.com/ory/fosite` is now
   `github.com/ardge-walkerlee/fosite`. Update your imports accordingly.
 - **Go version:** the minimum supported Go version is 1.26.
@@ -252,7 +261,10 @@ the full list, and the [migration guide](MIGRATION_GUIDE.md) for how to adapt):
   - A `jwt.Keyfunc` must check `t.Method` before returning a raw `[]byte` key,
     which now enables HS\* verification (see the **SECURITY NOTICE** above and
     the doc comment on `Keyfunc` in [token/jwt/token.go](token/jwt/token.go)).
-  - RSA keys larger than 4096 bits are rejected.
+  - RSA keys over 4096 bits in JWK JSON (a client's `jwks_uri` or `jwks`, or
+    JWKs that your storage deserializes) are rejected. Instead of replacing such
+    keys you can raise `jose.MaxRSAModulusBits` before any parsing, as go-jose
+    documents.
   - Only compact JWS serialization is accepted.
 - **ristretto v2:** `JWKSFetcherWithCache` now takes a ristretto v2 cache
   (`github.com/dgraph-io/ristretto/v2`).
