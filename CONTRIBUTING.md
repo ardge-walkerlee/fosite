@@ -47,19 +47,32 @@ the current and the previous Go release, so a pull request has to pass on both.
 
 The mocks in `internal/` are generated with
 [mockgen](https://pkg.go.dev/go.uber.org/mock/mockgen) from `go.uber.org/mock`.
-[generate-mocks.sh](generate-mocks.sh) calls `mockgen` from your `PATH`; it does
-not install it. Build the version pinned in `go.mod` into `.bin/` (this is what
-the `.bin/mockgen` target of the [Makefile](Makefile) does) and put that
-directory on your `PATH`:
+Run this from the repository root:
 
 ```sh
-go build -o .bin/mockgen go.uber.org/mock/mockgen
-PATH="$PWD/.bin:$PATH" ./generate-mocks.sh
+make gen
 ```
 
-The `//go:generate` lines in [generate.go](generate.go) are an alternative; they
-run `go run go.uber.org/mock/mockgen`, so they need no separate install. Commit
-the regenerated files together with the interface change that required them.
+The `gen` target of the [Makefile](Makefile) first builds the tools it needs into
+`.bin/`: `goimports` (installed with `go install ...@latest`, so it needs network
+access) and `mockgen` (built from the version pinned in `go.mod`). It then runs
+[generate-mocks.sh](generate-mocks.sh), which calls `mockgen` for every mock and
+ends with `goimports -w internal/`. The Makefile has `export PATH := .bin:${PATH}`,
+so `make` finds both tools in the relative `.bin/` directory; this works because
+`make` runs from the repository root. Do not run `generate-mocks.sh` on its own
+unless both tools are on your `PATH`: the script has no `set -e`, so when
+`goimports` is missing it still exits with status 0 after a partial run.
+
+The `//go:generate` lines in [generate.go](generate.go) are an alternative:
+`go generate .` runs `go run go.uber.org/mock/mockgen` for each mock, so it needs
+no separate install, but it does not run `goimports`.
+
+Regenerating rewrites the files in `internal/` without the license header
+(`Copyright` and `SPDX-License-Identifier` lines) that the committed mocks start
+with, because `mockgen` does not write it and the `gen` target does not add it.
+Commit only the mocks of the interfaces you changed, and keep the existing header
+in those files. Commit them together with the interface change that required
+them.
 
 ## Branching
 
