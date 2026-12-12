@@ -48,6 +48,53 @@ func opaquePublicKey(s jose.OpaqueSigner) (interface{}, error) {
 	return public.Key, nil
 }
 
+// ErrNilPrivateKey is returned when GetPrivateKey returns a nil key, a typed nil
+// key, or a JSON Web Key without a key.
+var ErrNilPrivateKey = errors.New("GetPrivateKey returned a nil key")
+
+// isNilKey reports whether key is nil, a typed nil key, or a JSON Web Key
+// wrapping such a key.
+func isNilKey(key interface{}) bool {
+	switch k := key.(type) {
+	case nil:
+		return true
+	case *jose.JSONWebKey:
+		return k == nil || isNilKey(k.Key)
+	case jose.JSONWebKey:
+		return isNilKey(k.Key)
+	case *rsa.PrivateKey:
+		return k == nil
+	case *ecdsa.PrivateKey:
+		return k == nil
+	case ed25519.PrivateKey:
+		return len(k) == 0
+	}
+	return false
+}
+
+// privateKey returns the key from GetPrivateKey, or ErrNilPrivateKey for a nil key.
+func (j *DefaultSigner) privateKey(ctx context.Context) (interface{}, error) {
+	key, err := j.GetPrivateKey(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if isNilKey(key) {
+		return nil, errorsx.WithStack(ErrNilPrivateKey)
+	}
+	return key, nil
+}
+
+// unwrapJSONWebKey returns the key inside a JSON Web Key, given as a value or a pointer.
+func unwrapJSONWebKey(key interface{}) interface{} {
+	switch k := key.(type) {
+	case *jose.JSONWebKey:
+		return k.Key
+	case jose.JSONWebKey:
+		return k.Key
+	}
+	return key
+}
+
 // DefaultSigner is responsible for generating and validating JWT challenges
 type DefaultSigner struct {
 	GetPrivateKey GetPrivateKeyFunc
@@ -55,7 +102,7 @@ type DefaultSigner struct {
 
 // Generate generates a new authorize code or returns an error. set secret
 func (j *DefaultSigner) Generate(ctx context.Context, claims MapClaims, header Mapper) (string, string, error) {
-	key, err := j.GetPrivateKey(ctx)
+	key, err := j.privateKey(ctx)
 	if err != nil {
 		return "", "", err
 	}
@@ -104,16 +151,12 @@ func (j *DefaultSigner) Generate(ctx context.Context, claims MapClaims, header M
 
 // Validate validates a token and returns its signature or an error if the token is not valid.
 func (j *DefaultSigner) Validate(ctx context.Context, token string) (string, error) {
-	key, err := j.GetPrivateKey(ctx)
+	key, err := j.privateKey(ctx)
 	if err != nil {
 		return "", err
 	}
 
-	if t, ok := key.(*jose.JSONWebKey); ok {
-		key = t.Key
-	}
-
-	switch t := key.(type) {
+	switch t := unwrapJSONWebKey(key).(type) {
 	case *rsa.PrivateKey:
 		return validateToken(token, t.PublicKey)
 	case *ecdsa.PrivateKey:
@@ -133,16 +176,12 @@ func (j *DefaultSigner) Validate(ctx context.Context, token string) (string, err
 
 // Decode will decode a JWT token
 func (j *DefaultSigner) Decode(ctx context.Context, token string) (*Token, error) {
-	key, err := j.GetPrivateKey(ctx)
+	key, err := j.privateKey(ctx)
 	if err != nil {
 		return nil, err
 	}
 
-	if t, ok := key.(*jose.JSONWebKey); ok {
-		key = t.Key
-	}
-
-	switch t := key.(type) {
+	switch t := unwrapJSONWebKey(key).(type) {
 	case *rsa.PrivateKey:
 		return decodeToken(token, t.PublicKey)
 	case *ecdsa.PrivateKey:
