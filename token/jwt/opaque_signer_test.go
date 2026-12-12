@@ -7,6 +7,7 @@ import (
 	"context"
 	"crypto"
 	"crypto/ecdsa"
+	"crypto/ed25519"
 	"crypto/elliptic"
 	"crypto/rand"
 	"crypto/rsa"
@@ -24,6 +25,8 @@ func TestDefaultSigner_OpaqueSigner_GeneratesValidatesAndDecodes(t *testing.T) {
 	require.NoError(t, err)
 	ecKey, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	require.NoError(t, err)
+	_, edKey, err := ed25519.GenerateKey(rand.Reader)
+	require.NoError(t, err)
 
 	for _, tc := range []struct {
 		name   string
@@ -32,6 +35,7 @@ func TestDefaultSigner_OpaqueSigner_GeneratesValidatesAndDecodes(t *testing.T) {
 	}{
 		{name: "RSA", signer: rsaKey, alg: jose.RS256},
 		{name: "ECDSA", signer: ecKey, alg: jose.ES256},
+		{name: "Ed25519", signer: edKey, alg: jose.EdDSA},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			s := &DefaultSigner{GetPrivateKey: func(context.Context) (interface{}, error) {

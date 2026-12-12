@@ -10,6 +10,7 @@ import (
 	"context"
 	"crypto"
 	"crypto/ecdsa"
+	"crypto/ed25519"
 	"crypto/rsa"
 	"crypto/sha256"
 	"strings"
@@ -72,6 +73,8 @@ func (j *DefaultSigner) Generate(ctx context.Context, claims MapClaims, header M
 			}
 
 			return generateToken(claims, header, alg, t)
+		case ed25519.PublicKey:
+			return generateToken(claims, header, jose.EdDSA, t)
 		default:
 			return "", "", errors.Errorf("unsupported private / public key pairs: %T, %T", t, tt)
 		}
