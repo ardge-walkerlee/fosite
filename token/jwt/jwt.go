@@ -35,6 +35,19 @@ var SHA256HashSize = crypto.SHA256.Size()
 
 type GetPrivateKeyFunc func(ctx context.Context) (interface{}, error)
 
+// ErrOpaqueSignerWithoutPublicKey is returned when an OpaqueSigner returned by
+// GetPrivateKey has no public key, so tokens can neither be signed nor verified.
+var ErrOpaqueSignerWithoutPublicKey = errors.New("the OpaqueSigner has no public key")
+
+// opaquePublicKey returns the public key of s, or ErrOpaqueSignerWithoutPublicKey.
+func opaquePublicKey(s jose.OpaqueSigner) (interface{}, error) {
+	public := s.Public()
+	if public == nil || public.Key == nil {
+		return nil, errorsx.WithStack(ErrOpaqueSignerWithoutPublicKey)
+	}
+	return public.Key, nil
+}
+
 // DefaultSigner is responsible for generating and validating JWT challenges
 type DefaultSigner struct {
 	GetPrivateKey GetPrivateKeyFunc
@@ -60,7 +73,11 @@ func (j *DefaultSigner) Generate(ctx context.Context, claims MapClaims, header M
 		return generateToken(claims, header, jose.EdDSA, t)
 	case jose.OpaqueSigner:
 		// Public() returns the public half of the opaque key, so match public key types.
-		switch tt := t.Public().Key.(type) {
+		public, err := opaquePublicKey(t)
+		if err != nil {
+			return "", "", err
+		}
+		switch tt := public.(type) {
 		case *rsa.PublicKey:
 			alg := jose.RS256
 			if len(t.Algs()) > 0 {
@@ -104,7 +121,11 @@ func (j *DefaultSigner) Validate(ctx context.Context, token string) (string, err
 	case ed25519.PrivateKey:
 		return validateToken(token, t.Public())
 	case jose.OpaqueSigner:
-		return validateToken(token, t.Public().Key)
+		public, err := opaquePublicKey(t)
+		if err != nil {
+			return "", err
+		}
+		return validateToken(token, public)
 	default:
 		return "", errors.New("Unable to validate token. Invalid PrivateKey type")
 	}
@@ -129,7 +150,11 @@ func (j *DefaultSigner) Decode(ctx context.Context, token string) (*Token, error
 	case ed25519.PrivateKey:
 		return decodeToken(token, t.Public())
 	case jose.OpaqueSigner:
-		return decodeToken(token, t.Public().Key)
+		public, err := opaquePublicKey(t)
+		if err != nil {
+			return nil, err
+		}
+		return decodeToken(token, public)
 	default:
 		return nil, errors.New("Unable to decode token. Invalid PrivateKey type")
 	}
