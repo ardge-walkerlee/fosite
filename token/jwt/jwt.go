@@ -35,51 +35,70 @@ var SHA256HashSize = crypto.SHA256.Size()
 
 type GetPrivateKeyFunc func(ctx context.Context) (interface{}, error)
 
-// ErrOpaqueSignerWithoutPublicKey is returned when an OpaqueSigner returned by
-// GetPrivateKey has no public key, so tokens can neither be signed nor verified.
-var ErrOpaqueSignerWithoutPublicKey = errors.New("the OpaqueSigner has no public key")
+// ErrInvalidOpaqueSignerPublicKey is returned when an OpaqueSigner returned by
+// GetPrivateKey has a nil or malformed public key, so tokens can neither be signed
+// nor verified.
+var ErrInvalidOpaqueSignerPublicKey = errors.New("the OpaqueSigner has a nil or malformed public key")
 
-// opaquePublicKey returns the public key of s, or ErrOpaqueSignerWithoutPublicKey.
+// opaquePublicKey returns the public key of s, or ErrInvalidOpaqueSignerPublicKey.
 func opaquePublicKey(s jose.OpaqueSigner) (interface{}, error) {
 	public := s.Public()
-	if public == nil || public.Key == nil {
-		return nil, errorsx.WithStack(ErrOpaqueSignerWithoutPublicKey)
+	if public == nil || isInvalidPublicKey(public.Key) {
+		return nil, errorsx.WithStack(ErrInvalidOpaqueSignerPublicKey)
 	}
 	return public.Key, nil
 }
 
-// ErrNilPrivateKey is returned when GetPrivateKey returns a nil key, a typed nil
-// key, or a JSON Web Key without a key.
-var ErrNilPrivateKey = errors.New("GetPrivateKey returned a nil key")
-
-// isNilKey reports whether key is nil, a typed nil key, or a JSON Web Key
-// wrapping such a key.
-func isNilKey(key interface{}) bool {
+// isInvalidPublicKey reports whether key is nil, or a typed nil or structurally
+// incomplete key that would make signature verification panic.
+func isInvalidPublicKey(key interface{}) bool {
 	switch k := key.(type) {
 	case nil:
 		return true
-	case *jose.JSONWebKey:
-		return k == nil || isNilKey(k.Key)
-	case jose.JSONWebKey:
-		return isNilKey(k.Key)
-	case *rsa.PrivateKey:
-		return k == nil
-	case *ecdsa.PrivateKey:
-		return k == nil
-	case ed25519.PrivateKey:
-		return len(k) == 0
+	case *rsa.PublicKey:
+		return k == nil || k.N == nil || k.E == 0
+	case *ecdsa.PublicKey:
+		return k == nil || k.Curve == nil || k.X == nil || k.Y == nil
+	case ed25519.PublicKey:
+		return len(k) != ed25519.PublicKeySize
 	}
 	return false
 }
 
-// privateKey returns the key from GetPrivateKey, or ErrNilPrivateKey for a nil key.
+// ErrInvalidPrivateKey is returned when GetPrivateKey returns a nil key, a typed nil
+// key, a structurally incomplete key, or a JSON Web Key wrapping such a key.
+var ErrInvalidPrivateKey = errors.New("GetPrivateKey returned a nil or malformed key")
+
+// isInvalidKey reports whether key is nil, a typed nil key, or a structurally
+// incomplete key that would make signing or verification panic, including a JSON Web
+// Key wrapping such a key. The checks are cheap and structural on purpose: they do
+// not call rsa.PrivateKey.Validate, which does expensive math on every token.
+func isInvalidKey(key interface{}) bool {
+	switch k := key.(type) {
+	case nil:
+		return true
+	case *jose.JSONWebKey:
+		return k == nil || isInvalidKey(k.Key)
+	case jose.JSONWebKey:
+		return isInvalidKey(k.Key)
+	case *rsa.PrivateKey:
+		return k == nil || k.N == nil || k.E == 0 || k.D == nil
+	case *ecdsa.PrivateKey:
+		return k == nil || k.Curve == nil || k.X == nil || k.Y == nil || k.D == nil
+	case ed25519.PrivateKey:
+		return len(k) != ed25519.PrivateKeySize
+	}
+	return false
+}
+
+// privateKey returns the key from GetPrivateKey, or ErrInvalidPrivateKey for a nil or malformed key.
 func (j *DefaultSigner) privateKey(ctx context.Context) (interface{}, error) {
 	key, err := j.GetPrivateKey(ctx)
 	if err != nil {
 		return nil, err
 	}
-	if isNilKey(key) {
-		return nil, errorsx.WithStack(ErrNilPrivateKey)
+	if isInvalidKey(key) {
+		return nil, errorsx.WithStack(ErrInvalidPrivateKey)
 	}
 	return key, nil
 }
