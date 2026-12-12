@@ -574,9 +574,12 @@ go test ./...
 ```
 
 Simple, right? Now you are ready to go! Make sure to run `go test ./...` often,
-detecting problems with your code rather sooner than later. Pull request titles
-must follow [Conventional Commits](https://www.conventionalcommits.org), and the
-pull request description follows the repository's pull request template.
+detecting problems with your code rather sooner than later. Please read
+[CONTRIBUTING.md](CONTRIBUTING.md) before creating pull requests and issues:
+pull request titles must follow
+[Conventional Commits](https://www.conventionalcommits.org), and the pull
+request description follows the repository's pull request template. This project
+follows the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ### Refresh mock objects
 
