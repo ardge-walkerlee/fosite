@@ -1,35 +1,20 @@
 export PATH 					:= .bin:${PATH}
 
-format: .bin/goimports .bin/ory node_modules  # formats the source code
-	.bin/ory dev headers copyright --type=open-source
+format: .bin/goimports  # formats the Go source code
 	.bin/goimports -w .
-	npm exec -- prettier --write .
 
 help:
-	@cat Makefile | grep '^[^ ]*:' | grep -v '^\.bin/' | grep -v '.SILENT:' | grep -v '^node_modules:' | grep -v help | sed 's/:.*#/#/' | column -s "#" -t
+	@cat Makefile | grep '^[^ ]*:' | grep -v '^\.bin/' | grep -v '.SILENT:' | grep -v help | sed 's/:.*#/#/' | column -s "#" -t
 
-licenses: .bin/licenses node_modules  # checks open-source licenses
-	.bin/licenses
+test:  # runs all tests, like CI
+	go test -race ./...
 
-test:  # runs all tests
-	go test ./...
+# goimports is installed at the golang.org/x/tools version that go.mod requires.
+.bin/goimports: Makefile go.mod
+	GOBIN=$(shell pwd)/.bin go install golang.org/x/tools/cmd/goimports@$(shell go list -m -f '{{.Version}}' golang.org/x/tools)
 
-.bin/goimports: Makefile
-	GOBIN=$(shell pwd)/.bin go install golang.org/x/tools/cmd/goimports@latest
-
-.bin/licenses: Makefile
-	curl https://raw.githubusercontent.com/ory/ci/master/licenses/install | sh
-
-.bin/mockgen:
+.bin/mockgen: go.mod
 	go build -o .bin/mockgen go.uber.org/mock/mockgen
-
-.bin/ory: Makefile
-	curl https://raw.githubusercontent.com/ory/meta/master/install.sh | bash -s -- -b .bin ory v0.1.48
-	touch .bin/ory
-
-node_modules: package-lock.json
-	npm ci
-	touch node_modules
 
 gen: .bin/goimports .bin/mockgen  # generates mocks
 	./generate-mocks.sh
