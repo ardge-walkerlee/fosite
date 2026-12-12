@@ -1,4 +1,4 @@
-// Copyright © 2026 Ory Corp
+// Copyright © 2026 ardge-walkerlee
 // SPDX-License-Identifier: Apache-2.0
 
 package jwt

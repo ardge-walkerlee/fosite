@@ -270,6 +270,56 @@ func (s *AuthorizeJWTGrantRequestHandlerTestSuite) TestNoMatchingPublicKeysToChe
 	)
 }
 
+func (s *AuthorizeJWTGrantRequestHandlerTestSuite) TestStorageReturnsNilPublicKeyToCheckAssertionSignature() {
+	// arrange: the storage reports no error and no key
+	ctx := context.Background()
+	s.accessRequest.GrantTypes = []string{grantTypeJWTBearer}
+	keyID := "my_key"
+	cl := s.createStandardClaim()
+	s.accessRequest.Form.Add("assertion", s.createTestAssertion(cl, keyID))
+	s.mockStore.EXPECT().GetPublicKey(ctx, cl.Issuer, cl.Subject, keyID).Return(nil, nil)
+
+	// act
+	var err error
+	s.NotPanics(func() { err = s.handler.HandleTokenEndpointRequest(ctx, s.accessRequest) })
+
+	// assert
+	s.True(errors.Is(err, fosite.ErrInvalidGrant))
+	s.EqualError(err, fosite.ErrInvalidGrant.Error(), "expected error, because the storage returned no public key")
+	s.Equal(
+		fmt.Sprintf(
+			"No public JWK was registered for issuer \"%s\" and subject \"%s\", and public key is required to check signature of JWT in \"assertion\" request parameter.",
+			cl.Issuer, cl.Subject,
+		),
+		fosite.ErrorToRFC6749Error(err).HintField,
+	)
+}
+
+func (s *AuthorizeJWTGrantRequestHandlerTestSuite) TestStorageReturnsNilPublicKeysToCheckAssertionSignature() {
+	// arrange: the storage reports no error and no key set
+	ctx := context.Background()
+	s.accessRequest.GrantTypes = []string{grantTypeJWTBearer}
+	keyID := "" // provide no hint of what key was used to sign assertion
+	cl := s.createStandardClaim()
+	s.accessRequest.Form.Add("assertion", s.createTestAssertion(cl, keyID))
+	s.mockStore.EXPECT().GetPublicKeys(ctx, cl.Issuer, cl.Subject).Return(nil, nil)
+
+	// act
+	var err error
+	s.NotPanics(func() { err = s.handler.HandleTokenEndpointRequest(ctx, s.accessRequest) })
+
+	// assert
+	s.True(errors.Is(err, fosite.ErrInvalidGrant))
+	s.EqualError(err, fosite.ErrInvalidGrant.Error(), "expected error, because the storage returned no public keys")
+	s.Equal(
+		fmt.Sprintf(
+			"No public JWK was registered for issuer \"%s\" and subject \"%s\", and public key is required to check signature of JWT in \"assertion\" request parameter.",
+			cl.Issuer, cl.Subject,
+		),
+		fosite.ErrorToRFC6749Error(err).HintField,
+	)
+}
+
 func (s *AuthorizeJWTGrantRequestHandlerTestSuite) TestWrongPublicKeyToCheckAssertionSignature() {
 	// arrange
 	ctx := context.Background()

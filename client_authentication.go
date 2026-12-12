@@ -266,10 +266,11 @@ func (f *Fosite) checkClientSecret(ctx context.Context, client Client, clientSec
 }
 
 func findPublicKey(t *jwt.Token, set *jose.JSONWebKeySet, expectsRSAKey bool) (interface{}, error) {
-	keys := set.Keys
-	if len(keys) == 0 {
+	// A custom JWKSFetcherStrategy may return a nil set without an error.
+	if set == nil || len(set.Keys) == 0 {
 		return nil, errorsx.WithStack(ErrInvalidRequest.WithHintf("The retrieved JSON Web Key Set does not contain any key."))
 	}
+	keys := set.Keys
 
 	kid, ok := t.Header["kid"].(string)
 	if ok {

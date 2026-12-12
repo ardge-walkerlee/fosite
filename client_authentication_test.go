@@ -544,6 +544,50 @@ func TestAuthenticateClient(t *testing.T) {
 	}
 }
 
+// nilKeySetFetcher is a custom JWKSFetcherStrategy that reports neither a key set nor an error.
+type nilKeySetFetcher struct{}
+
+func (nilKeySetFetcher) Resolve(context.Context, string, bool) (*jose.JSONWebKeySet, error) {
+	return nil, nil
+}
+
+func TestAuthenticateClient_JWKSFetcherReturnsNilKeySet_ReturnsError(t *testing.T) {
+	hasher := &BCrypt{Config: &Config{HashCost: 6}}
+	f := &Fosite{
+		Store: storage.NewMemoryStore(),
+		Config: &Config{
+			JWKSFetcherStrategy: nilKeySetFetcher{},
+			ClientSecretsHasher: hasher,
+			TokenURL:            "token-url",
+			HTTPClient:          retryablehttp.NewClient(),
+		},
+	}
+	client := &DefaultOpenIDConnectClient{
+		DefaultClient:           &DefaultClient{ID: "bar"},
+		JSONWebKeysURI:          "https://example.com/jwks.json",
+		TokenEndpointAuthMethod: "private_key_jwt",
+	}
+	f.Store.(*storage.MemoryStore).Clients[client.ID] = client
+
+	form := url.Values{
+		"client_id": {"bar"},
+		"client_assertion": {mustGenerateRSAAssertion(t, jwt.MapClaims{
+			"sub": "bar",
+			"exp": time.Now().Add(time.Hour).Unix(),
+			"iss": "bar",
+			"jti": "12345",
+			"aud": "token-url",
+		}, gen.MustRSAKey(), "kid-foo")},
+		"client_assertion_type": {"urn:ietf:params:oauth:client-assertion-type:jwt-bearer"},
+	}
+
+	var err error
+	require.NotPanics(t, func() { _, err = f.AuthenticateClient(context.Background(), new(http.Request), form) })
+	// A nil set is handled like an empty one.
+	require.ErrorIs(t, err, ErrInvalidRequest)
+	assert.Equal(t, "The retrieved JSON Web Key Set does not contain any key.", ErrorToRFC6749Error(err).HintField)
+}
+
 func TestAuthenticateClientTwice(t *testing.T) {
 	const at = "urn:ietf:params:oauth:client-assertion-type:jwt-bearer"
 
