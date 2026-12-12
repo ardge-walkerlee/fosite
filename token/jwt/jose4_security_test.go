@@ -9,14 +9,20 @@ import (
 	"crypto/elliptic"
 	"crypto/rand"
 	"crypto/rsa"
+	"crypto/x509"
 	"encoding/base64"
 	"encoding/json"
+	"encoding/pem"
+	"errors"
 	"fmt"
+	"math/big"
 	"strings"
 	"testing"
 	"time"
 
 	jose "github.com/go-jose/go-jose/v4"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestJOSE4RejectsUnsafeEmbeddedKeysBeforeKeyfunc(t *testing.T) {
@@ -33,7 +39,13 @@ func TestJOSE4RejectsUnsafeEmbeddedKeysBeforeKeyfunc(t *testing.T) {
 		if err == nil || called {
 			t.Fatalf("unsafe key parsed: err=%v keyfunc=%v", err, called)
 		}
-		if !strings.Contains(err.Error(), "private parameters") && !strings.Contains(err.Error(), "RSA modulus size") {
+		// ValidationError keeps only the message of the go-jose error (no Inner, no Unwrap), so
+		// errors.Is(err, jose.ErrUnsupportedKeyType) cannot match here; assert the flag and the sentinel text.
+		var validationErr *ValidationError
+		if !errors.As(err, &validationErr) || !validationErr.Has(ValidationErrorMalformed) {
+			t.Fatalf("expected ValidationErrorMalformed, got %#v", err)
+		}
+		if !strings.Contains(err.Error(), "private parameters") && !strings.Contains(err.Error(), jose.ErrUnsupportedKeyType.Error()) {
 			t.Fatalf("unexpected rejection: %v", err)
 		}
 	}
@@ -161,12 +173,15 @@ func TestJOSE4UnsafeRSAHeadersCompactAndJSON(t *testing.T) {
 	huge := base64.RawURLEncoding.EncodeToString(large)
 	for _, field := range []string{"n", "p", "q", "d"} {
 		key := map[string]string{"kty": "RSA", "n": "Dw", "e": "AQAB"}
-		expected := "RSA modulus size"
+		var expectedErr error
+		expected := jose.ErrUnsupportedKeyType.Error()
 		if field != "n" {
 			key["d"] = "Aw"
 			key["p"] = "Aw"
 			key["q"] = "BQ"
 			expected = "private parameters"
+		} else {
+			expectedErr = jose.ErrUnsupportedKeyType
 		}
 		key[field] = huge
 		header, err := json.Marshal(map[string]interface{}{"alg": "RS256", "jwk": key})
@@ -179,6 +194,10 @@ func TestJOSE4UnsafeRSAHeadersCompactAndJSON(t *testing.T) {
 				_, err := jose.ParseSigned(raw, []jose.SignatureAlgorithm{jose.RS256})
 				if err == nil || !strings.Contains(err.Error(), expected) {
 					t.Fatalf("expected %s, got %v", expected, err)
+				}
+				// An oversized modulus must surface as the go-jose sentinel through the error chain.
+				if expectedErr != nil && !errors.Is(err, expectedErr) {
+					t.Fatalf("expected errors.Is(%v), got %v", expectedErr, err)
 				}
 			})
 		}
@@ -270,4 +289,129 @@ func TestJOSE4PrivateHeaderErrorRedaction(t *testing.T) {
 			}
 		})
 	}
+}
+
+// rsaPublicJWK returns the JSON of a public RSA JWK whose modulus is exactly bits bits long.
+func rsaPublicJWK(t *testing.T, bits uint) []byte {
+	t.Helper()
+	n := new(big.Int).Lsh(big.NewInt(1), bits-1)
+	n.Add(n, big.NewInt(1))
+	require.Equal(t, int(bits), n.BitLen())
+	raw, err := json.Marshal(map[string]string{
+		"kty": "RSA",
+		"n":   base64.RawURLEncoding.EncodeToString(n.Bytes()),
+		"e":   "AQAB",
+	})
+	require.NoError(t, err)
+	return raw
+}
+
+func TestJOSE4RSAModulusLimit_4096Accepted4097Rejected(t *testing.T) {
+	var accepted jose.JSONWebKey
+	require.NoError(t, json.Unmarshal(rsaPublicJWK(t, 4096), &accepted))
+	publicKey, ok := accepted.Key.(*rsa.PublicKey)
+	require.True(t, ok)
+	assert.Equal(t, 4096, publicKey.N.BitLen())
+
+	var rejected jose.JSONWebKey
+	err := json.Unmarshal(rsaPublicJWK(t, 4097), &rejected)
+	require.ErrorIs(t, err, jose.ErrUnsupportedKeyType)
+}
+
+func TestJOSE4JWKSWithOversizedRSAKey_Unmarshal_FailsWholeSet(t *testing.T) {
+	validKey := map[string]string{"kty": "oct", "k": "AQAB", "kid": "valid"}
+	var oversized map[string]string
+	require.NoError(t, json.Unmarshal(rsaPublicJWK(t, 4097), &oversized))
+	oversized["kid"] = "oversized"
+
+	raw, err := json.Marshal(map[string]interface{}{"keys": []interface{}{validKey, oversized}})
+	require.NoError(t, err)
+
+	// The valid key alone parses, so the failure below is caused only by the oversized key.
+	validOnly, err := json.Marshal(map[string]interface{}{"keys": []interface{}{validKey}})
+	require.NoError(t, err)
+	var validSet jose.JSONWebKeySet
+	require.NoError(t, json.Unmarshal(validOnly, &validSet))
+	require.Len(t, validSet.Keys, 1)
+
+	var set jose.JSONWebKeySet
+	err = json.Unmarshal(raw, &set)
+	require.ErrorIs(t, err, jose.ErrUnsupportedKeyType)
+}
+
+func TestParseWithClaims_RawSymmetricKeyPointer_Verifies(t *testing.T) {
+	secret := []byte(strings.Repeat("test-only-key-", 8))
+	raw, err := NewWithClaims(jose.HS256, MapClaims{"sub": "hmac"}).SignedString(secret)
+	require.NoError(t, err)
+
+	for name, key := range map[string]interface{}{"[]byte": secret, "*[]byte": &secret} {
+		t.Run(name, func(t *testing.T) {
+			parsed, err := ParseWithClaims(raw, MapClaims{}, func(*Token) (interface{}, error) { return key, nil })
+			require.NoError(t, err)
+			assert.True(t, parsed.Valid())
+		})
+	}
+}
+
+func TestParseWithClaims_Ed25519PublicKeyPointer_Verifies(t *testing.T) {
+	public, private, err := ed25519.GenerateKey(rand.Reader)
+	require.NoError(t, err)
+	raw, err := NewWithClaims(jose.EdDSA, MapClaims{"sub": "eddsa"}).SignedString(private)
+	require.NoError(t, err)
+
+	for name, key := range map[string]interface{}{"ed25519.PublicKey": public, "*ed25519.PublicKey": &public} {
+		t.Run(name, func(t *testing.T) {
+			parsed, err := ParseWithClaims(raw, MapClaims{}, func(*Token) (interface{}, error) { return key, nil })
+			require.NoError(t, err)
+			assert.True(t, parsed.Valid())
+		})
+	}
+}
+
+func TestParseWithClaims_AlgorithmConfusion_KeyfuncMethodCheck_RejectsHMACWithPublicKeyPEM(t *testing.T) {
+	rsaKey, err := rsa.GenerateKey(rand.Reader, 2048)
+	require.NoError(t, err)
+	der, err := x509.MarshalPKIXPublicKey(&rsaKey.PublicKey)
+	require.NoError(t, err)
+	publicPEM := pem.EncodeToMemory(&pem.Block{Type: "PUBLIC KEY", Bytes: der})
+
+	// The attacker only knows the public key and uses its PEM bytes as an HMAC secret.
+	forged, err := NewWithClaims(jose.HS256, MapClaims{"sub": "attacker"}).SignedString(publicPEM)
+	require.NoError(t, err)
+
+	t.Run("unguarded keyfunc accepts the forged token", func(t *testing.T) {
+		parsed, err := ParseWithClaims(forged, MapClaims{}, func(*Token) (interface{}, error) { return publicPEM, nil })
+		require.NoError(t, err)
+		assert.True(t, parsed.Valid())
+	})
+
+	t.Run("keyfunc checking t.Method rejects it", func(t *testing.T) {
+		errUnexpectedMethod := errors.New("unexpected signing method")
+		parsed, err := ParseWithClaims(forged, MapClaims{}, func(token *Token) (interface{}, error) {
+			if token.Method != jose.RS256 {
+				return nil, errUnexpectedMethod
+			}
+			return &rsaKey.PublicKey, nil
+		})
+		var validationErr *ValidationError
+		require.ErrorAs(t, err, &validationErr)
+		assert.True(t, validationErr.Has(ValidationErrorUnverifiable))
+		require.ErrorIs(t, validationErr.Inner, errUnexpectedMethod)
+		assert.False(t, parsed.Valid())
+	})
+}
+
+func TestParseWithClaims_FlattenedJSONSerialization_RejectedAsMalformed(t *testing.T) {
+	raw, err := NewWithClaims(jose.HS256, MapClaims{"sub": "json"}).SignedString([]byte(strings.Repeat("test-only-key-", 8)))
+	require.NoError(t, err)
+	parts := strings.Split(raw, ".")
+	require.Len(t, parts, 3)
+	flattened := `{"protected":"` + parts[0] + `","payload":"` + parts[1] + `","signature":"` + parts[2] + `"}`
+
+	called := false
+	_, err = ParseWithClaims(flattened, MapClaims{}, func(*Token) (interface{}, error) { called = true; return nil, nil })
+	var validationErr *ValidationError
+	require.ErrorAs(t, err, &validationErr)
+	assert.True(t, validationErr.Has(ValidationErrorMalformed))
+	assert.False(t, called, "keyfunc must not run for a non-compact serialization")
 }

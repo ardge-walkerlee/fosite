@@ -7,6 +7,8 @@ import (
 	"context"
 	"crypto/rand"
 	"crypto/rsa"
+	"encoding/base64"
+	"encoding/json"
 	"errors"
 	"fmt"
 	mrand "math/rand"
@@ -153,6 +155,27 @@ func (s *AuthorizeJWTGrantRequestHandlerTestSuite) TestRequestWithMalformedAsser
 	// assert
 	s.True(errors.Is(err, fosite.ErrInvalidGrant))
 	s.EqualError(err, fosite.ErrInvalidGrant.Error(), "expected error, because of malformed assertion")
+	s.Equal(
+		"Unable to parse JSON Web Token passed in \"assertion\" request parameter.",
+		fosite.ErrorToRFC6749Error(err).HintField,
+	)
+}
+
+func (s *AuthorizeJWTGrantRequestHandlerTestSuite) TestRequestWithUnsignedNoneAssertion() {
+	// arrange: an alg "none" assertion with valid claims; no storage EXPECT is set, so any key lookup fails the test.
+	s.accessRequest.GrantTypes = []string{grantTypeJWTBearer}
+	claims, err := json.Marshal(s.createStandardClaim())
+	s.Require().NoError(err)
+	assertion := base64.RawURLEncoding.EncodeToString([]byte(`{"alg":"none","typ":"JWT"}`)) +
+		"." + base64.RawURLEncoding.EncodeToString(claims) + "."
+	s.accessRequest.Form.Add("assertion", assertion)
+
+	// act
+	err = s.handler.HandleTokenEndpointRequest(context.Background(), s.accessRequest)
+
+	// assert
+	s.True(errors.Is(err, fosite.ErrInvalidGrant))
+	s.EqualError(err, fosite.ErrInvalidGrant.Error(), "expected error, because alg none must not be accepted")
 	s.Equal(
 		"Unable to parse JSON Web Token passed in \"assertion\" request parameter.",
 		fosite.ErrorToRFC6749Error(err).HintField,
