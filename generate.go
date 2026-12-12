@@ -12,7 +12,7 @@ package fosite
 //go:generate go run go.uber.org/mock/mockgen -copyright_file .mockgen-header.txt -package internal -destination internal/rfc8628_core_storage.go github.com/ardge-walkerlee/fosite/handler/rfc8628 RFC8628CoreStorage
 //go:generate go run go.uber.org/mock/mockgen -copyright_file .mockgen-header.txt -package internal -destination internal/oauth2_auth_jwt_storage.go github.com/ardge-walkerlee/fosite/handler/rfc7523 RFC7523KeyStorage
 //go:generate go run go.uber.org/mock/mockgen -copyright_file .mockgen-header.txt -package internal -destination internal/access_token_storage.go github.com/ardge-walkerlee/fosite/handler/oauth2 AccessTokenStorage
-//go:generate go run go.uber.org/mock/mockgen -copyright_file .mockgen-header.txt -package internal -destination internal/refresh_token_strategy.go github.com/ardge-walkerlee/fosite/handler/oauth2 RefreshTokenStorage
+//go:generate go run go.uber.org/mock/mockgen -copyright_file .mockgen-header.txt -package internal -destination internal/refresh_token_storage.go github.com/ardge-walkerlee/fosite/handler/oauth2 RefreshTokenStorage
 //go:generate go run go.uber.org/mock/mockgen -copyright_file .mockgen-header.txt -package internal -destination internal/oauth2_client_storage.go github.com/ardge-walkerlee/fosite/handler/oauth2 ClientCredentialsGrantStorage
 //go:generate go run go.uber.org/mock/mockgen -copyright_file .mockgen-header.txt -package internal -destination internal/oauth2_owner_storage.go github.com/ardge-walkerlee/fosite/handler/oauth2 ResourceOwnerPasswordCredentialsGrantStorage
 //go:generate go run go.uber.org/mock/mockgen -copyright_file .mockgen-header.txt -package internal -destination internal/oauth2_revoke_storage.go github.com/ardge-walkerlee/fosite/handler/oauth2 TokenRevocationStorage
@@ -27,6 +27,8 @@ package fosite
 //go:generate go run go.uber.org/mock/mockgen -copyright_file .mockgen-header.txt -package internal -destination internal/authorize_handler.go github.com/ardge-walkerlee/fosite AuthorizeEndpointHandler
 //go:generate go run go.uber.org/mock/mockgen -copyright_file .mockgen-header.txt -package internal -destination internal/revoke_handler.go github.com/ardge-walkerlee/fosite RevocationHandler
 //go:generate go run go.uber.org/mock/mockgen -copyright_file .mockgen-header.txt -package internal -destination internal/token_handler.go github.com/ardge-walkerlee/fosite TokenEndpointHandler
+//go:generate go run go.uber.org/mock/mockgen -copyright_file .mockgen-header.txt -package internal -destination internal/pushed_authorize_handler.go github.com/ardge-walkerlee/fosite PushedAuthorizeEndpointHandler
+//go:generate go run go.uber.org/mock/mockgen -copyright_file .mockgen-header.txt -package internal -destination internal/rw.go net/http ResponseWriter
 //go:generate go run go.uber.org/mock/mockgen -copyright_file .mockgen-header.txt -package internal -destination internal/introspector.go github.com/ardge-walkerlee/fosite TokenIntrospector
 //go:generate go run go.uber.org/mock/mockgen -copyright_file .mockgen-header.txt -package internal -destination internal/client.go github.com/ardge-walkerlee/fosite Client
 //go:generate go run go.uber.org/mock/mockgen -copyright_file .mockgen-header.txt -package internal -destination internal/request.go github.com/ardge-walkerlee/fosite Requester
