@@ -12,13 +12,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ory/fosite/internal/gen"
+	"github.com/ardge-walkerlee/fosite/internal/gen"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/ory/fosite"
-	"github.com/ory/fosite/token/jwt"
+	"github.com/ardge-walkerlee/fosite"
+	"github.com/ardge-walkerlee/fosite/token/jwt"
 )
 
 var rsaKey = gen.MustRSAKey()

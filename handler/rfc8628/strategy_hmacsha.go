@@ -12,8 +12,8 @@ import (
 
 	"github.com/ory/x/randx"
 
-	"github.com/ory/fosite"
-	enigma "github.com/ory/fosite/token/hmac"
+	"github.com/ardge-walkerlee/fosite"
+	enigma "github.com/ardge-walkerlee/fosite/token/hmac"
 )
 
 // DefaultDeviceStrategy implements the default device strategy

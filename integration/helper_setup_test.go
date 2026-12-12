@@ -12,21 +12,21 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ory/fosite/internal"
-	"github.com/ory/fosite/internal/gen"
+	"github.com/ardge-walkerlee/fosite/internal"
+	"github.com/ardge-walkerlee/fosite/internal/gen"
 
 	"github.com/go-jose/go-jose/v3"
 	"github.com/gorilla/mux"
 	goauth "golang.org/x/oauth2"
 	"golang.org/x/oauth2/clientcredentials"
 
-	"github.com/ory/fosite"
-	"github.com/ory/fosite/handler/oauth2"
-	"github.com/ory/fosite/handler/openid"
-	"github.com/ory/fosite/integration/clients"
-	"github.com/ory/fosite/storage"
-	"github.com/ory/fosite/token/hmac"
-	"github.com/ory/fosite/token/jwt"
+	"github.com/ardge-walkerlee/fosite"
+	"github.com/ardge-walkerlee/fosite/handler/oauth2"
+	"github.com/ardge-walkerlee/fosite/handler/openid"
+	"github.com/ardge-walkerlee/fosite/integration/clients"
+	"github.com/ardge-walkerlee/fosite/storage"
+	"github.com/ardge-walkerlee/fosite/token/hmac"
+	"github.com/ardge-walkerlee/fosite/token/jwt"
 )
 
 const (

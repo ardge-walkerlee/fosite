@@ -12,14 +12,14 @@ import (
 
 	"github.com/pkg/errors"
 
-	"github.com/ory/fosite/internal"
+	"github.com/ardge-walkerlee/fosite/internal"
 	gomock "go.uber.org/mock/gomock"
 
-	"github.com/ory/fosite/handler/oauth2"
-	"github.com/ory/fosite/token/hmac"
+	"github.com/ardge-walkerlee/fosite/handler/oauth2"
+	"github.com/ardge-walkerlee/fosite/token/hmac"
 
-	"github.com/ory/fosite"
-	"github.com/ory/fosite/storage"
+	"github.com/ardge-walkerlee/fosite"
+	"github.com/ardge-walkerlee/fosite/storage"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

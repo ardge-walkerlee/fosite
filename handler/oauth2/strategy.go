@@ -6,7 +6,7 @@ package oauth2
 import (
 	"context"
 
-	"github.com/ory/fosite"
+	"github.com/ardge-walkerlee/fosite"
 )
 
 type CoreStrategy interface {

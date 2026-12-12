@@ -6,12 +6,12 @@ package compose
 import (
 	"context"
 
-	"github.com/ory/fosite"
-	"github.com/ory/fosite/handler/oauth2"
-	"github.com/ory/fosite/handler/openid"
-	"github.com/ory/fosite/handler/rfc8628"
-	"github.com/ory/fosite/token/hmac"
-	"github.com/ory/fosite/token/jwt"
+	"github.com/ardge-walkerlee/fosite"
+	"github.com/ardge-walkerlee/fosite/handler/oauth2"
+	"github.com/ardge-walkerlee/fosite/handler/openid"
+	"github.com/ardge-walkerlee/fosite/handler/rfc8628"
+	"github.com/ardge-walkerlee/fosite/token/hmac"
+	"github.com/ardge-walkerlee/fosite/token/jwt"
 )
 
 type CommonStrategy struct {
