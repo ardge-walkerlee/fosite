@@ -1,10 +1,34 @@
 <h1 align="center"><img src="./docs/image/banner_fosite.png" alt="ORY Fosite - Security-first OAuth2 framework"></h1>
 
-[![Build Status](https://travis-ci.org/ory/fosite.svg?branch=master)](https://travis-ci.org/ory/fosite?branch=master)
-[![Coverage Status](https://coveralls.io/repos/ory/fosite/badge.svg?branch=master&service=github&foo)](https://coveralls.io/github/ory/fosite?branch=master)
-[![Go Report Card](https://goreportcard.com/badge/ory/fosite)](https://goreportcard.com/report/ory/fosite)
+[![CI](https://github.com/ardge-walkerlee/fosite/actions/workflows/ci.yml/badge.svg)](https://github.com/ardge-walkerlee/fosite/actions/workflows/ci.yml)
+[![Go Reference](https://pkg.go.dev/badge/github.com/ardge-walkerlee/fosite.svg)](https://pkg.go.dev/github.com/ardge-walkerlee/fosite)
 
-[![Join the chat at https://www.ory.sh/chat](https://img.shields.io/badge/join-chat-00cc99.svg)](https://www.ory.sh/chat)
+> **Why this fork exists.** This is a maintained continuation of
+> [ory/fosite](https://github.com/ory/fosite), starting from its last release,
+> [v0.49.0](https://github.com/ory/fosite/releases/tag/v0.49.0) (2024-12-12). In
+> 2025-10 the upstream authors merged fosite into the `fosite/` directory of
+> [ory/hydra](https://github.com/ory/hydra/tree/master/fosite) (see the
+> [merge commit](https://github.com/ory/hydra/commit/2c3ba1311e196d226dc2904ed7507481d9479cdd)),
+> and the standalone repository's
+> [last commit](https://github.com/ory/fosite/commit/a5f0b09bf31c17297b25637bb3fec2ff7a55b159)
+> dates from 2025-07. The standalone module has had no release since v0.49.0, so
+> its tagged versions do not receive security fixes or dependency updates (for
+> example go-jose v4). This fork keeps a standalone module maintained with those
+> two goals. It stays under the original Apache-2.0 license, and all credit for
+> the original work goes to its authors and contributors. For what changed and
+> how to upgrade, see [Changes from upstream](#changes-from-upstream) and the
+> [migration guide](MIGRATION_GUIDE.md).
+
+**SECURITY NOTICE.** A `jwt.Keyfunc` receives a token that is not verified yet,
+and its `alg` header is chosen by the sender. Since v0.50.0 (go-jose v4), go-jose
+picks the algorithm family from the type of the key you return, and a raw
+`[]byte` key enables HS\* verification. A `Keyfunc` must therefore **check
+`t.Method`** and only return a raw `[]byte` (or `*[]byte`) key when `t.Method` is
+the HS\* algorithm you expect; otherwise it is open to algorithm confusion.
+Typed public keys (`*rsa.PublicKey`, `*ecdsa.PublicKey`) are safe to return as
+is. `ed25519.PublicKey` enables EdDSA. See the
+[migration guide](MIGRATION_GUIDE.md#check-tmethod-in-your-keyfunc) for details
+and example code.
 
 **The security first OAuth2 & OpenID Connect framework for
 [Go](https://golang.org).** Built simple, powerful and extensible. This library
@@ -27,7 +51,7 @@ This library considered and implemented:
 - [OAuth 2.0 Pushed Authorization Request](https://datatracker.ietf.org/doc/html/rfc9126)
 
 OAuth2 and OpenID Connect are difficult protocols. If you want quick wins, we
-strongly encourage you to look at [Hydra](https://github.com/ory-am/hydra).
+strongly encourage you to look at [Hydra](https://github.com/ory/hydra).
 Hydra is a secure, high performance, cloud native OAuth2 and OpenID Connect
 service that integrates with every authentication method imaginable and is built
 on top of Fosite.
@@ -44,6 +68,8 @@ on top of Fosite.
 - [A word on security](#a-word-on-security)
 - [A word on extensibility](#a-word-on-extensibility)
 - [Installation](#installation)
+- [Versions](#versions)
+- [Changes from upstream](#changes-from-upstream)
 - [Documentation](#documentation)
   - [Scopes](#scopes)
     - [`fosite.WildcardScopeStrategy`](#fositewildcardscopestrategy)
@@ -62,7 +88,7 @@ on top of Fosite.
 ## Motivation
 
 Fosite was written because our OAuth2 and OpenID Connect service
-[**Hydra**](https://github.com/ory-am/hydra) required a secure and extensible
+[**Hydra**](https://github.com/ory/hydra) required a secure and extensible
 OAuth2 library. We had to realize that nothing matching our requirements was out
 there, so we decided to build it ourselves.
 
@@ -71,8 +97,8 @@ there, so we decided to build it ourselves.
 The core public API is almost stable as most changes will only touch the inner
 workings.
 
-We strongly encourage vendoring fosite using
-[dep](https://github.com/golang/dep) or comparable tools.
+Pin the version you depend on in your `go.mod`; breaking changes are announced
+in the [release notes](https://github.com/ardge-walkerlee/fosite/releases).
 
 ## Example
 
@@ -81,7 +107,10 @@ you can do with Fosite and a few lines of code.
 
 ![Authorize Code Grant](docs/authorize-code-grant.gif)
 
-You can run this minimalistic example by doing
+The example app lives in the upstream
+[ory/fosite-example](https://github.com/ory/fosite-example/) repository and
+targets upstream `github.com/ory/fosite`, not this fork. You can run this
+minimalistic example by doing
 
 ```
 go get github.com/ory/fosite-example
@@ -110,8 +139,10 @@ implementation, will receive a place in the [Hall of Fame](#hall-of-fame)!
 Please be aware that Fosite only secures parts of your server side security. You
 still need to secure your apps and clients, keep your tokens safe, prevent CSRF
 attacks, ensure database security, use valid and strong TLS certificates and
-much more. If you need any help or advice feel free to contact our security
-staff through [our website](https://ory.am/)!
+much more. To report a vulnerability in this fork, use GitHub's
+[private vulnerability reporting](https://github.com/ardge-walkerlee/fosite/security/advisories/new);
+do not open a public issue for it. Report non-security bugs in the
+[issue tracker](https://github.com/ardge-walkerlee/fosite/issues).
 
 We have given the various specifications, especially
 [OAuth 2.0 Threat Model and Security Considerations](https://tools.ietf.org/html/rfc6819#section-5.1.5.3),
@@ -149,7 +180,7 @@ Additionally, we added these safeguards:
 Sections below [Section 5](https://tools.ietf.org/html/rfc6819#section-5) that
 are not covered in the list above should be reviewed by you. If you think that a
 specific section should be something that is covered in Fosite, feel free to
-create an [issue](https://github.com/ory/fosite/issues). Please be aware that
+create an [issue](https://github.com/ardge-walkerlee/fosite/issues). Please be aware that
 OpenID Connect requires specific knowledge of the identity provider, which is
 why Fosite only implements core requirements and most things must be implemented
 by you (for example prompt, max_age, ui_locales, id_token_hint, user
@@ -170,20 +201,66 @@ secure. ;)
 
 ## Installation
 
-[Go 1.11+](https://golang.org) must be installed on your system and it is
-required that you have set up your GOPATH environment variable.
+[Go 1.26+](https://go.dev/dl/) must be installed on your system. Add the module
+to your project with
 
 ```
-go get -u github.com/ory/fosite/...
+go get github.com/ardge-walkerlee/fosite
 ```
 
-We recommend to use [dep](https://github.com/golang/dep) to mitigate
-compatibility breaks that come with new api versions.
+and import it, and its sub-packages, using the new module path:
+
+```go
+import (
+	"github.com/ardge-walkerlee/fosite"
+	"github.com/ardge-walkerlee/fosite/compose"
+	"github.com/ardge-walkerlee/fosite/storage"
+)
+```
+
+We recommend pinning a released version in your `go.mod` to mitigate
+compatibility breaks that come with new API versions.
+
+## Versions
+
+Import the module as
+
+```go
+import "github.com/ardge-walkerlee/fosite"
+```
+
+The minimum supported Go version is 1.26, as declared in [go.mod](go.mod). The
+Go support policy is that CI tests the current and the previous Go release
+(today 1.27.x and 1.26.x). Support for a Go release ends once it is no longer
+one of those two.
+
+Moving from `github.com/ory/fosite` v0.49.0? Read the
+[migration guide](MIGRATION_GUIDE.md).
+
+## Changes from upstream
+
+Release
+[v0.50.0](https://github.com/ardge-walkerlee/fosite/releases/tag/v0.50.0)
+continues from upstream v0.49.0 with these changes (see the release notes for
+the full list, and the [migration guide](MIGRATION_GUIDE.md) for how to adapt):
+
+- **Module path:** `github.com/ory/fosite` is now
+  `github.com/ardge-walkerlee/fosite`. Update your imports accordingly.
+- **Go version:** the minimum supported Go version is 1.26.
+- **go-jose v4:** go-jose was upgraded from v3 to v4, so exported APIs that use
+  go-jose types now use `github.com/go-jose/go-jose/v4`.
+  - A `jwt.Keyfunc` must check `t.Method` before returning a raw `[]byte` key,
+    which now enables HS\* verification (see the **SECURITY NOTICE** above and
+    the doc comment on `Keyfunc` in [token/jwt/token.go](token/jwt/token.go)).
+  - RSA keys larger than 4096 bits are rejected.
+  - Only compact JWS serialization is accepted.
+- **ristretto v2:** `JWKSFetcherWithCache` now takes a ristretto v2 cache
+  (`github.com/dgraph-io/ristretto/v2`).
 
 ## Documentation
 
 There is an API documentation available at
-[godoc.org/ory/fosite](https://godoc.org/github.com/ory/fosite).
+[pkg.go.dev/github.com/ardge-walkerlee/fosite](https://pkg.go.dev/github.com/ardge-walkerlee/fosite).
 
 ### Scopes
 
@@ -193,7 +270,7 @@ scope strategy if you need a custom one by implementing `fosite.ScopeStrategy`.
 Using the composer, setting a strategy is easy:
 
 ```go
-import "github.com/ory/fosite"
+import "github.com/ardge-walkerlee/fosite"
 
 var config = &fosite.Config{
 ScopeStrategy: fosite.HierarchicScopeStrategy,
@@ -285,16 +362,17 @@ strongly encouraged to use these well tested composers.
 
 In this very basic example, we will instantiate fosite with all OpenID Connect
 and OAuth2 handlers enabled. Please refer to the
-[example app](https://github.com/ory/fosite-example/) for more details.
+[example app](https://github.com/ory/fosite-example/) (which targets upstream
+ory/fosite) for more details.
 
 This little code snippet sets up a full-blown OAuth2 and OpenID Connect example.
 
 ```go
 package main
 
-import "github.com/ory/fosite"
-import "github.com/ory/fosite/compose"
-import "github.com/ory/fosite/storage"
+import "github.com/ardge-walkerlee/fosite"
+import "github.com/ardge-walkerlee/fosite/compose"
+import "github.com/ardge-walkerlee/fosite/storage"
 
 // This is the example storage that contains:
 // * an OAuth2 Client with id "my-client" and secrets "foobar" and "foobaz" capable of all oauth2 and open id connect grant and response types.
@@ -431,7 +509,8 @@ func someResourceProviderHandlerFunc(rw http.ResponseWriter, req *http.Request) 
 
 Fosite provides integration tests as well as a http server example:
 
-- Fosite ships with an example app that runs in your browser:
+- An example app that runs in your browser is available in the upstream
+  repository (it targets upstream ory/fosite):
   [Example app](https://github.com/ory/fosite-example/).
 - If you want to check out how to enable specific handlers, check out the
   [integration tests](integration/).
@@ -472,24 +551,25 @@ token revocation is not possible.
 
 ## Contribute
 
-You need git and golang installed on your system.
+You need git and Go 1.26+ installed on your system. Go modules are used, so the
+repository can be cloned anywhere (no GOPATH required).
 
 ```
-go get -d github.com/ory/fosite
-cd $GOPATH/src/github.com/ory/fosite
-git status
+git clone https://github.com/ardge-walkerlee/fosite.git
+cd fosite
 git remote add myfork <url-to-your-fork>
 go test ./...
 ```
 
 Simple, right? Now you are ready to go! Make sure to run `go test ./...` often,
-detecting problems with your code rather sooner than later. Please read
-[CONTRIBUTE.md] before creating pull requests and issues.
+detecting problems with your code rather sooner than later. Pull request titles
+must follow [Conventional Commits](https://www.conventionalcommits.org), and the
+pull request description follows the repository's pull request template.
 
 ### Refresh mock objects
 
 Run `./generate-mocks.sh` in fosite's root directory or run the contents of
-[generate-mocks.sh] in a shell.
+[generate-mocks.sh](generate-mocks.sh) in a shell.
 
 ## Hall of Fame
 
@@ -516,4 +596,4 @@ This place is reserved for the fearless bug hunters, reviewers and contributors
   [participations](https://github.com/ory/fosite/issues?q=commenter%3Adanilobuerger).
 
 Find out more about the [author](https://aeneas.io/) of Fosite and Hydra, and
-the [Ory Company](https://ory.am/).
+the [Ory Company](https://www.ory.com/).
