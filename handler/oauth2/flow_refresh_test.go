@@ -918,3 +918,60 @@ func TestRefreshFlowTransactional_PopulateTokenEndpointResponse(t *testing.T) {
 		})
 	}
 }
+
+func TestRefreshFlowTransactional_PopulateTokenEndpointResponse_StorageErrorWithPercent_DebugKeptLiterally(t *testing.T) {
+	type transactionalStore struct {
+		storage.Transactional
+		TokenRevocationStorage
+	}
+
+	for _, tc := range []struct {
+		description string
+		storageErr  error
+		expect      *fosite.RFC6749Error
+	}{
+		{
+			description: "serialization failure",
+			storageErr:  fmt.Errorf("100%% done %%s %%d: %w", fosite.ErrSerializationFailure),
+			expect:      fosite.ErrInvalidRequest,
+		},
+		{
+			description: "not found",
+			storageErr:  fmt.Errorf("100%% done %%s %%d: %w", fosite.ErrNotFound),
+			expect:      fosite.ErrInvalidRequest,
+		},
+		{
+			description: "other storage error",
+			storageErr:  errors.New("100% done %s %d"),
+			expect:      fosite.ErrServerError,
+		},
+	} {
+		t.Run("scenario="+tc.description, func(t *testing.T) {
+			ctrl := gomock.NewController(t)
+			defer ctrl.Finish()
+
+			ctx := context.Background()
+			mockTransactional := internal.NewMockTransactional(ctrl)
+			mockRevocationStore := internal.NewMockTokenRevocationStorage(ctrl)
+			mockTransactional.EXPECT().BeginTX(ctx).Return(ctx, nil)
+			mockRevocationStore.EXPECT().RotateRefreshToken(ctx, gomock.Any(), gomock.Any()).Return(tc.storageErr)
+			mockTransactional.EXPECT().Rollback(ctx).Return(nil)
+
+			request := fosite.NewAccessRequest(&fosite.DefaultSession{})
+			request.GrantTypes = fosite.Arguments{"refresh_token"}
+
+			handler := RefreshTokenGrantHandler{
+				TokenRevocationStorage: transactionalStore{mockTransactional, mockRevocationStore},
+				AccessTokenStrategy:    hmacshaStrategy,
+				RefreshTokenStrategy:   hmacshaStrategy,
+				Config:                 &fosite.Config{AccessTokenLifespan: time.Hour},
+			}
+
+			err := handler.PopulateTokenEndpointResponse(ctx, request, fosite.NewAccessResponse())
+			require.ErrorIs(t, err, tc.expect)
+			require.ErrorIs(t, err, tc.storageErr)
+			assert.Equal(t, tc.storageErr.Error(), fosite.ErrorToRFC6749Error(err).DebugField)
+			assert.NotContains(t, fosite.ErrorToRFC6749Error(err).DebugField, "%!")
+		})
+	}
+}
