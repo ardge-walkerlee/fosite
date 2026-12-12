@@ -11,6 +11,7 @@ import (
 	"crypto"
 	"crypto/ecdsa"
 	"crypto/ed25519"
+	"crypto/elliptic"
 	"crypto/rsa"
 	"crypto/sha256"
 	"strings"
@@ -103,6 +104,27 @@ func (j *DefaultSigner) privateKey(ctx context.Context) (interface{}, error) {
 	return key, nil
 }
 
+// ErrUnsupportedCurve is returned when GetPrivateKey returns an *ecdsa.PrivateKey on a
+// curve that has no JWS algorithm: only P-256, P-384 and P-521 do. It is not
+// ErrInvalidPrivateKey because the key itself is well formed.
+var ErrUnsupportedCurve = errors.New("the ECDSA private key uses an unsupported curve, expected P-256, P-384 or P-521")
+
+// ecdsaAlgorithm returns the JWS algorithm for the curve of key, see
+// https://datatracker.ietf.org/doc/html/rfc7518#section-3.4. The algorithm must match
+// the curve because go-jose rejects a key whose size differs from the one the
+// algorithm expects.
+func ecdsaAlgorithm(key *ecdsa.PrivateKey) (jose.SignatureAlgorithm, error) {
+	switch key.Curve {
+	case elliptic.P256():
+		return jose.ES256, nil
+	case elliptic.P384():
+		return jose.ES384, nil
+	case elliptic.P521():
+		return jose.ES512, nil
+	}
+	return "", errorsx.WithStack(errors.Wrap(ErrUnsupportedCurve, key.Curve.Params().Name))
+}
+
 // unwrapJSONWebKey returns the key inside a JSON Web Key, given as a value or a pointer.
 func unwrapJSONWebKey(key interface{}) interface{} {
 	switch k := key.(type) {
@@ -134,7 +156,11 @@ func (j *DefaultSigner) Generate(ctx context.Context, claims MapClaims, header M
 	case *rsa.PrivateKey:
 		return generateToken(claims, header, jose.RS256, t)
 	case *ecdsa.PrivateKey:
-		return generateToken(claims, header, jose.ES256, t)
+		alg, err := ecdsaAlgorithm(t)
+		if err != nil {
+			return "", "", err
+		}
+		return generateToken(claims, header, alg, t)
 	case ed25519.PrivateKey:
 		return generateToken(claims, header, jose.EdDSA, t)
 	case jose.OpaqueSigner:
